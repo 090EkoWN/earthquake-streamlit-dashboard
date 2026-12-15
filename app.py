@@ -77,8 +77,4 @@ with col_right:
 
 st.subheader("Cleaned Earthquake Records")
 st.dataframe(filtered, use_container_width=True)
-streamlit
-pandas
-sqlalchemy
-psycopg2-binary
-plotly
+
