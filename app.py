@@ -44,9 +44,16 @@ df_clean, df_summary = load_data()
 # Filter sidebar
 st.sidebar.header("Filter Data")
 min_mag = st.sidebar.slider("Minimum Magnitude", 0.0, 8.0, 2.0, 0.5)
+mag_categories = st.sidebar.multiselect(
+    "Magnitude Category",
+    options=["Minor", "Light", "Moderate", "Strong"],
+    default=["Minor", "Light", "Moderate", "Strong"]
+)
 search_place = st.sidebar.text_input("Search Location (e.g., Alaska, Japan)")
 
 filtered = df_clean[df_clean["magnitude"] >= min_mag].copy()
+if "magnitude_category" in filtered.columns and mag_categories:
+    filtered = filtered[filtered["magnitude_category"].isin(mag_categories)]
 if search_place:
     filtered = filtered[filtered["place"].str.contains(search_place, case=False, na=False)]
 
@@ -58,7 +65,8 @@ c3.metric("Max Magnitude", f"{filtered['magnitude'].max():.2f}" if len(filtered)
 c4.metric("Tsunami Alerts", int(filtered["tsunami"].fillna(0).sum()) if len(filtered) else 0)
 
 # Grafik & Peta
-col_left, col_right = st.columns([1, 1.3])
+col_left, col_mid, col_right = st.columns([1, 1, 1.3])
+
 with col_left:
     st.subheader("Events by Magnitude Category")
     fig_bar = px.bar(
@@ -70,6 +78,20 @@ with col_left:
     )
     st.plotly_chart(fig_bar, use_container_width=True)
 
+with col_mid:
+    st.subheader("Earthquake Depth Distribution")
+    if "depth_category" in filtered.columns and len(filtered) > 0:
+        depth_counts = filtered["depth_category"].dropna().value_counts().reset_index()
+        depth_counts.columns = ["depth_category", "total_events"]
+        fig_depth = px.pie(
+            depth_counts,
+            names="depth_category",
+            values="total_events",
+            hole=0.4,
+            color="depth_category",
+        )
+        st.plotly_chart(fig_depth, use_container_width=True)
+
 with col_right:
     st.subheader("Earthquake Epicenter Map")
     if len(filtered) > 0:
@@ -77,4 +99,3 @@ with col_right:
 
 st.subheader("Cleaned Earthquake Records")
 st.dataframe(filtered, use_container_width=True)
-
